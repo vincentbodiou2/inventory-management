@@ -321,22 +321,22 @@ export default {
   padding: 0;
 }
 
+/* Reports cards use a shadow instead of a border and more padding than the global card */
 .card {
-  background: white;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: var(--space-6);
+  margin-bottom: var(--space-6);
+  border: 0;
+  box-shadow: var(--shadow-sm);
 }
 
 .card-header {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-6);
+  padding-bottom: 0;
+  border-bottom: 0;
 }
 
 .card-title {
-  font-size: 1.25rem;
   font-weight: 600;
-  color: #0f172a;
   margin: 0;
 }
 
@@ -420,12 +420,12 @@ export default {
   margin-top: 1.5rem;
 }
 
+/* Variation: accent left edge, no full border */
 .stat-card {
-  background: white;
-  border-radius: 12px;
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  border-left: 4px solid #3b82f6;
+  padding: var(--space-6);
+  border: 0;
+  border-left: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .stat-label {
@@ -440,26 +440,12 @@ export default {
   color: #0f172a;
 }
 
+/* Variation: pill-shaped, sentence-case badges. Colours come from the global ones. */
 .badge {
-  padding: 0.25rem 0.75rem;
+  padding: var(--space-1) var(--space-3);
   border-radius: 9999px;
-  font-size: 0.875rem;
+  font-size: var(--font-size-sm);
   font-weight: 500;
-}
-
-.badge.success {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.badge.warning {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.badge.danger {
-  background: #fee2e2;
-  color: #991b1b;
 }
 
 .positive-change {

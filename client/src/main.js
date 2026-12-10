@@ -1,5 +1,9 @@
 import { createApp } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
+// Design tokens must load before any component styles so var(--*) is defined everywhere
+import './styles/tokens.css'
+// Shared global classes (.card, .badge, tables...) built on the tokens above
+import './styles/base.css'
 import App from './App.vue'
 import Dashboard from './views/Dashboard.vue'
 import Inventory from './views/Inventory.vue'

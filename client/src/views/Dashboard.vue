@@ -727,11 +727,12 @@ export default {
 </script>
 
 <style scoped>
+/* Variation: title and meta text sit side by side */
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  margin-bottom: var(--space-4);
 }
 
 .header-meta {

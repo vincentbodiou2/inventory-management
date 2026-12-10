@@ -1,42 +1,94 @@
 <template>
   <div class="app">
-    <header class="top-nav">
-      <div class="nav-container">
-        <div class="logo">
-          <h1>{{ t('nav.companyName') }}</h1>
-          <span class="subtitle">{{ t('nav.subtitle') }}</span>
+    <AppSidebar
+      v-model:collapsed="collapsed"
+      v-model:open="drawerOpen"
+      :items="navItems"
+      :translate="t"
+    >
+      <template #brand="{ collapsed: iconsOnly }">
+        <div class="logo" :class="{ 'is-collapsed': iconsOnly }">
+          <template v-if="!iconsOnly">
+            <h1>{{ t('nav.companyName') }}</h1>
+            <span class="subtitle">{{ t('nav.subtitle') }}</span>
+          </template>
+          <!-- Icons-only width cannot fit the name: show the initial, keep full name accessible -->
+          <span v-else class="logo-initial" :title="t('nav.companyName')">{{ t('nav.companyName').charAt(0) }}</span>
         </div>
-        <nav class="nav-tabs">
-          <router-link to="/" :class="{ active: $route.path === '/' }">
-            {{ t('nav.overview') }}
-          </router-link>
-          <router-link to="/inventory" :class="{ active: $route.path === '/inventory' }">
-            {{ t('nav.inventory') }}
-          </router-link>
-          <router-link to="/orders" :class="{ active: $route.path === '/orders' }">
-            {{ t('nav.orders') }}
-          </router-link>
-          <router-link to="/spending" :class="{ active: $route.path === '/spending' }">
-            {{ t('nav.finance') }}
-          </router-link>
-          <router-link to="/demand" :class="{ active: $route.path === '/demand' }">
-            {{ t('nav.demandForecast') }}
-          </router-link>
-          <router-link to="/reports" :class="{ active: $route.path === '/reports' }">
-            Reports
-          </router-link>
-        </nav>
-        <LanguageSwitcher />
-        <ProfileMenu
-          @show-profile-details="showProfileDetails = true"
-          @show-tasks="showTasks = true"
-        />
+      </template>
+
+      <template #icon="{ item }">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <template v-if="item.to === '/'">
+            <rect x="3" y="3" width="6" height="6" rx="1" />
+            <rect x="11" y="3" width="6" height="6" rx="1" />
+            <rect x="3" y="11" width="6" height="6" rx="1" />
+            <rect x="11" y="11" width="6" height="6" rx="1" />
+          </template>
+          <template v-else-if="item.to === '/inventory'">
+            <path d="M3 6.5 10 3l7 3.5v7L10 17l-7-3.5z" />
+            <path d="M3 6.5 10 10l7-3.5M10 10v7" />
+          </template>
+          <template v-else-if="item.to === '/orders'">
+            <rect x="4" y="3" width="12" height="14" rx="1.5" />
+            <path d="M7 7.5h6M7 10.5h6M7 13.5h3" />
+          </template>
+          <template v-else-if="item.to === '/spending'">
+            <circle cx="10" cy="10" r="7" />
+            <path d="M12.5 7.5c-.4-.8-1.3-1.2-2.5-1.2-1.4 0-2.4.7-2.4 1.7s.9 1.5 2.4 1.9c1.5.4 2.5.9 2.5 2s-1 1.8-2.5 1.8c-1.3 0-2.2-.5-2.6-1.3M10 5v1.3M10 13.7V15" />
+          </template>
+          <template v-else-if="item.to === '/demand'">
+            <path d="M3 14.5 8 9.5l3 3 6-6" />
+            <path d="M12 6.5h5v5" />
+          </template>
+          <template v-else-if="item.to === '/reports'">
+            <path d="M5 3h7l3 3v11H5z" />
+            <path d="M12 3v3h3M8 14v-3M10.5 14V9M13 14v-2" />
+          </template>
+          <circle v-else cx="10" cy="10" r="3" />
+        </svg>
+      </template>
+
+      <template #footer="{ collapsed: iconsOnly }">
+        <!-- sidebar-tools restyles the switcher/profile buttons and flips their dropdowns (see styles) -->
+        <div class="sidebar-tools" :class="{ 'is-collapsed': iconsOnly }">
+          <LanguageSwitcher />
+          <ProfileMenu
+            @show-profile-details="showProfileDetails = true"
+            @show-tasks="showTasks = true"
+          />
+        </div>
+      </template>
+    </AppSidebar>
+
+    <div class="main">
+      <!-- One sticky region holds the mobile bar and the filters, so nothing needs a
+           hard-coded top offset and the two never overlap. -->
+      <div class="topbar">
+        <div class="topbar-inner">
+          <!-- Mobile-only: the sidebar is an off-canvas drawer below 768px -->
+          <div class="mobile-bar">
+            <button
+              type="button"
+              class="hamburger"
+              :aria-label="t('nav.openMenu')"
+              :aria-expanded="String(drawerOpen)"
+              @click="drawerOpen = true"
+            >
+              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" fill="none" />
+              </svg>
+            </button>
+            <span class="mobile-title">{{ t('nav.companyName') }}</span>
+          </div>
+          <FilterBar />
+        </div>
       </div>
-    </header>
-    <FilterBar />
-    <main class="main-content">
-      <router-view />
-    </main>
+
+      <main class="main-content">
+        <router-view />
+      </main>
+    </div>
 
     <ProfileDetailsModal
       :is-open="showProfileDetails"
@@ -55,7 +107,7 @@
 </template>
 
 <script>
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -64,6 +116,37 @@ import ProfileMenu from './components/ProfileMenu.vue'
 import ProfileDetailsModal from './components/ProfileDetailsModal.vue'
 import TasksModal from './components/TasksModal.vue'
 import LanguageSwitcher from './components/LanguageSwitcher.vue'
+import AppSidebar from './components/AppSidebar.vue'
+
+const STORAGE_KEY = 'sidebar-collapsed'
+
+// true/false for a saved manual choice, null when none (or storage unavailable,
+// e.g. private mode) so the sidebar falls back to its responsive default.
+const readCollapsed = () => {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY)
+    return v === '1' ? true : v === '0' ? false : null
+  } catch (e) {
+    return null
+  }
+}
+const writeCollapsed = (value) => {
+  if (value === null) return
+  try {
+    localStorage.setItem(STORAGE_KEY, value ? '1' : '0')
+  } catch (e) {
+    // Persistence is optional
+  }
+}
+
+const navItems = [
+  { to: '/', labelKey: 'nav.overview' },
+  { to: '/inventory', labelKey: 'nav.inventory' },
+  { to: '/orders', labelKey: 'nav.orders' },
+  { to: '/spending', labelKey: 'nav.finance' },
+  { to: '/demand', labelKey: 'nav.demandForecast' },
+  { to: '/reports', labelKey: 'nav.reports' }
+]
 
 export default {
   name: 'App',
@@ -72,7 +155,8 @@ export default {
     ProfileMenu,
     ProfileDetailsModal,
     TasksModal,
-    LanguageSwitcher
+    LanguageSwitcher,
+    AppSidebar
   },
   setup() {
     const { currentUser } = useAuth()
@@ -80,6 +164,10 @@ export default {
     const showProfileDetails = ref(false)
     const showTasks = ref(false)
     const apiTasks = ref([])
+    // null until the user toggles, so the sidebar keeps its responsive default
+    const collapsed = ref(readCollapsed())
+    const drawerOpen = ref(false)
+    watch(collapsed, writeCollapsed)
 
     // Merge mock tasks from currentUser with API tasks
     const tasks = computed(() => {
@@ -150,6 +238,9 @@ export default {
 
     return {
       t,
+      navItems,
+      collapsed,
+      drawerOpen,
       showProfileDetails,
       showTasks,
       tasks,
@@ -161,326 +252,170 @@ export default {
 }
 </script>
 
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-  background: #f8fafc;
-  color: #1e293b;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
+<style scoped>
 .app {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
   min-height: 100vh;
 }
 
-.top-nav {
-  background: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+/* min-width: 0 lets wide children (tables, charts) shrink instead of stretching the grid column */
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sticky at top:0 of the main column (no header above it any more). z-index stays
+   below the sidebar so the sidebar's dropdowns and collapse toggle win overlaps. */
+.topbar {
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: var(--z-topbar);
+  padding: var(--space-3) var(--space-6);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
-.nav-container {
-  max-width: 1600px;
+.topbar-inner {
+  max-width: var(--content-max-width);
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  padding: 0 2rem;
-  height: 70px;
-}
-
-.nav-container > .nav-tabs {
-  margin-left: auto;
-  margin-right: 1rem;
-}
-
-.nav-container > .language-switcher {
-  margin-right: 1rem;
-}
-
-.logo {
-  display: flex;
-  align-items: baseline;
-  gap: 0.75rem;
-}
-
-.logo h1 {
-  font-size: 1.375rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.subtitle {
-  font-size: 0.813rem;
-  color: #64748b;
-  font-weight: 400;
-  padding-left: 0.75rem;
-  border-left: 1px solid #e2e8f0;
-}
-
-.nav-tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.nav-tabs a {
-  padding: 0.625rem 1.25rem;
-  color: #64748b;
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 0.938rem;
-  border-radius: 6px;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.nav-tabs a:hover {
-  color: #0f172a;
-  background: #f1f5f9;
-}
-
-.nav-tabs a.active {
-  color: #2563eb;
-  background: #eff6ff;
-}
-
-.nav-tabs a.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: #2563eb;
 }
 
 .main-content {
   flex: 1;
-  max-width: 1600px;
   width: 100%;
+  max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 1.5rem 2rem;
+  padding: var(--space-6);
 }
 
-.page-header {
-  margin-bottom: 1.5rem;
-}
-
-.page-header h2 {
-  font-size: 1.875rem;
+/* Brand */
+.logo h1 {
+  font-size: var(--font-size-lg);
   font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.375rem;
+  color: var(--color-text);
   letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
-.page-header p {
-  color: #64748b;
-  font-size: 0.938rem;
+.subtitle {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
 }
 
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.stat-card {
-  background: white;
-  padding: 1.25rem;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  transition: all 0.2s ease;
-}
-
-.stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-
-.stat-label {
-  color: #64748b;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 0.625rem;
-}
-
-.stat-value {
-  font-size: 2.25rem;
-  font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
-}
-
-.stat-card.warning .stat-value {
-  color: #ea580c;
-}
-
-.stat-card.success .stat-value {
-  color: #059669;
-}
-
-.stat-card.danger .stat-value {
-  color: #dc2626;
-}
-
-.stat-card.info .stat-value {
-  color: #2563eb;
-}
-
-.card {
-  background: white;
-  border-radius: 10px;
-  padding: 1.25rem;
-  border: 1px solid #e2e8f0;
-  margin-bottom: 1.25rem;
-}
-
-.card-header {
+.logo.is-collapsed {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.875rem;
-  border-bottom: 1px solid #e2e8f0;
+  justify-content: center;
 }
 
-.card-title {
-  font-size: 1.125rem;
+.logo-initial {
+  font-size: var(--font-size-lg);
   font-weight: 700;
-  color: #0f172a;
-  letter-spacing: -0.025em;
+  color: var(--color-accent);
 }
 
-.table-container {
-  overflow-x: auto;
+/* Sidebar footer: LanguageSwitcher and ProfileMenu own their markup, so they are
+   restyled from here through :deep rather than modified. */
+.sidebar-tools {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-table {
+.sidebar-tools :deep(.language-button),
+.sidebar-tools :deep(.profile-button) {
   width: 100%;
-  border-collapse: collapse;
 }
 
-thead {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+.sidebar-tools :deep(.chevron) {
+  margin-left: auto;
 }
 
-th {
-  text-align: left;
-  padding: 0.5rem 0.75rem;
-  font-weight: 600;
-  color: #475569;
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+/* The footer sits at the bottom-left of the viewport: the default dropdown (below,
+   right-aligned) would fall off-screen and out to the left. Open upward from the
+   left edge instead. The sidebar has no overflow clipping, so it may extend past it. */
+.sidebar-tools :deep(.dropdown-menu) {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
 }
 
-td {
-  padding: 0.5rem 0.75rem;
-  border-top: 1px solid #f1f5f9;
-  color: #334155;
-  font-size: 0.875rem;
+/* Icons-only: keep the buttons' accessible names (visually hidden, not display:none)
+   and drop the chevron; shrink padding so the 32px avatar fits the narrow rail. */
+.sidebar-tools.is-collapsed :deep(.profile-name),
+.sidebar-tools.is-collapsed :deep(.language-label) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-tbody tr {
-  transition: background-color 0.15s ease;
+.sidebar-tools.is-collapsed :deep(.chevron) {
+  display: none;
 }
 
-tbody tr:hover {
-  background: #f8fafc;
+.sidebar-tools.is-collapsed :deep(.language-button),
+.sidebar-tools.is-collapsed :deep(.profile-button) {
+  justify-content: center;
+  gap: 0;
+  padding: var(--space-1);
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.313rem 0.75rem;
-  border-radius: 6px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
+.sidebar-tools.is-collapsed :deep(.language-button) {
+  padding: var(--space-2);
 }
 
-.badge.success {
-  background: #d1fae5;
-  color: #065f46;
+/* Mobile bar */
+.mobile-bar {
+  display: none;
 }
 
-.badge.warning {
-  background: #fed7aa;
-  color: #92400e;
+.hamburger {
+  display: inline-flex;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
 }
 
-.badge.danger {
-  background: #fecaca;
-  color: #991b1b;
+.hamburger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
-.badge.info {
-  background: #dbeafe;
-  color: #1e40af;
+.mobile-title {
+  font-weight: 700;
+  color: var(--color-text);
 }
 
-.badge.increasing {
-  background: #d1fae5;
-  color: #065f46;
-}
+@media (max-width: 767px) {
+  /* The sidebar is position: fixed here, so one grid column is enough */
+  .app {
+    grid-template-columns: 1fr;
+  }
 
-.badge.decreasing {
-  background: #fecaca;
-  color: #991b1b;
-}
+  .topbar {
+    padding: var(--space-2) var(--space-4);
+  }
 
-.badge.stable {
-  background: #e0e7ff;
-  color: #3730a3;
-}
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-2);
+  }
 
-.badge.high {
-  background: #fecaca;
-  color: #991b1b;
-}
-
-.badge.medium {
-  background: #fed7aa;
-  color: #92400e;
-}
-
-.badge.low {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.loading {
-  text-align: center;
-  padding: 3rem;
-  color: #64748b;
-  font-size: 0.938rem;
-}
-
-.error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 1rem;
-  border-radius: 8px;
-  margin: 1rem 0;
-  font-size: 0.938rem;
+  .main-content {
+    padding: var(--space-4);
+  }
 }
 </style>
